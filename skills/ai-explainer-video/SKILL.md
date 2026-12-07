@@ -1,6 +1,6 @@
 ---
 name: ai-explainer-video
-description: "Generate polished 1080p animated AI explainer videos and AI trend news videos tailored to the user's saved preferences (3-stage review workflow: Outline → Local 1080p Video → Auto-upload to Bilibili & publish to MetMS2023.github.io; mobile-readable animation-first frames with zero transition overlap, English Neural TTS, bilingual EN/ZH subtitles, bright Frame-0 cover + MP4 thumbnail, working/output directory at /Users/chenmouren/Movies/AI-generated-video). Trigger on /ai-explainer-video, or whenever the user asks to generate an AI teaching video, animated mechanism explainer, or AI trend/news video, or upload/publish a finished video to Bilibili and MetMS2023.github.io."
+description: "Generate polished 1080p animated AI explainer videos and AI trend news videos tailored to the user's saved preferences (3-stage review workflow: Outline → Local 1080p Video → Auto-upload to Bilibili & publish to MetMS2023.github.io; mobile-readable animation-first frames with zero transition overlap, English Neural TTS, bilingual EN/ZH subtitles, bright Frame-0 cover + MP4 thumbnail, working/output directory at ~/Movies/AI-generated-video). Trigger on /ai-explainer-video, or whenever the user asks to generate an AI teaching video, animated mechanism explainer, or AI trend/news video, or upload/publish a finished video to Bilibili and MetMS2023.github.io."
 ---
 
 # AI Explainer & Trend Video Production Skill
@@ -15,7 +15,7 @@ Always apply these defaults unless the user explicitly overrides them for a spec
 
 | Setting | Default Preference |
 |---|---|
-| **Working & Output Directory** | `/Users/chenmouren/Movies/AI-generated-video` (save final `.mp4` and `.srt` directly here; place per-video build workspaces under `/Users/chenmouren/Movies/AI-generated-video/_builds/<slug>/` and clean up bulky temporary `.wav`/`segments/` after verifying final MP4) |
+| **Working & Output Directory** | `~/Movies/AI-generated-video` (save final `.mp4` and `.srt` directly here; place per-video build workspaces under `~/Movies/AI-generated-video/_builds/<slug>/` and clean up bulky temporary `.wav`/`segments/` after verifying final MP4) |
 | **Structure** | Single cohesive video (`single_combined`) rather than splitting closely related sub-topics |
 | **Duration** | **3–5 minutes** (target **~4 min** for trend news briefs; **4–5 min** for mechanism explainers) |
 | **Audience & Depth** | **Intuitive-first** (`intuitive_first`): accessible to non-AI-specialist viewers following AI developments; strong everyday metaphors, live animated comparisons, minimal formulas |
@@ -30,7 +30,7 @@ Always apply these defaults unless the user explicitly overrides them for a spec
 **NEVER skip stages or auto-upload before the user approves!** Always follow these exact three stages:
 
 1. **Stage 1 · Research & Outline Review** — Research the topic thoroughly and present a clear, structured **video outline** to the user. **STOP and wait for the user to say OK** (or request adjustments) before synthesizing audio or rendering video.
-2. **Stage 2 · Local 1080p Video Generation & Review** — Once the outline is approved, generate the full audio, animation previews/QC, and final 1080p MP4 + SRT in `/Users/chenmouren/Movies/AI-generated-video/`. Deliver the local path and **STOP to let the user review the video** before uploading anywhere.
+2. **Stage 2 · Local 1080p Video Generation & Review** — Once the outline is approved, generate the full audio, animation previews/QC, and final 1080p MP4 + SRT in `~/Movies/AI-generated-video/`. Deliver the local path and **STOP to let the user review the video** before uploading anywhere.
 3. **Stage 3 · Automated Bilibili Upload + GitHub Pages Publish** — Only once the user confirms the video is OK and asks to publish, automatically upload the MP4 to Bilibili (reusing `~/.copilot/bili-profile`), capture the new `BV1...` ID, and publish it to `MetMS2023/MetMS2023.github.io` (`ai-videos/videos.js`).
 
 ---
@@ -60,7 +60,7 @@ Always build audio **before** rendering animation frames so visuals stay frame-a
    - Trim leading/trailing silence (`silenceremove`), apply smooth pitch-preserving tempo (`atempo=1.06` to `1.16`), resample to 48kHz stereo PCM.
    - Measure exact clip durations and assemble:
      - `timeline.json` (`fps: 30`, exact `start`/`end`/`cue_end` per cue, `scenes[]`, `total_duration`, `total_frames`)
-     - Companion bilingual SRT saved directly to `/Users/chenmouren/Movies/AI-generated-video/<Video-Name>.srt`
+     - Companion bilingual SRT saved directly to `~/Movies/AI-generated-video/<Video-Name>.srt`
      - Mixed `master_audio.m4a` (compressed voice + gentle low-passed ambient chord bed + limiter)
 
 ### Step 3: Deterministic 1080p Canvas Animation Engine
@@ -80,7 +80,7 @@ Build a self-contained HTML5 Canvas stage (`1920×1080`) driven strictly by `t =
     - At every frame `t`, assert that **at most 1 scene and 1 beat** draws onto the stage. Only apply a closing fade-to-black during the final `1.0s` of the video.
 
 ### Step 4: Keyframe, Font & Zero-Overlap Preview QC (Mandatory Before Full Render)
-1. Render 10–19 representative keyframe PNGs across every visual state/phase into `/Users/chenmouren/Movies/AI-generated-video/_builds/<slug>/preview/`.
+1. Render 10–19 representative keyframe PNGs across every visual state/phase into `~/Movies/AI-generated-video/_builds/<slug>/preview/`.
 2. Check pixel statistics (no blank frames), verify Frame 0 cover brightness, **run an automated font-size audit** (ensuring diagram labels stay ≥ `28px` and subtitles stay large), **programmatically verify transition boundaries (`T - 0.05s`, `T`, `T + 0.05s`) render strictly 1 active beat/scene with zero overlap**, and generate a **390px-wide mobile preview strip** before starting the full render.
 
 ### Step 5: Parallel 1080p30 Render & Clean Muxing
@@ -90,7 +90,7 @@ Build a self-contained HTML5 Canvas stage (`1920×1080`) driven strictly by `t =
    - **First** close `proc.stdin` and await `proc.wait()` so the MP4 segment flushes cleanly.
    - **Then** close the WebSocket server and wrap `browser.close()` in `asyncio.wait_for(..., timeout=8)` so a stalled headless browser shutdown never blocks muxing.
 3. Verify each segment's exact packet count with `ffprobe`, concatenate losslessly (`-f concat -c:v copy`), embed `FFMETADATA1` chapters, mux `master_audio.m4a` (`-shortest` on video+audio ONLY), then in a second lossless pass (WITHOUT `-shortest`, so a 1-frame JPEG never truncates the video!) **attach `cover.jpg` as an embedded MP4 thumbnail (`-map 0 -map 1 -c copy -c:v:1 mjpeg -disposition:v:1 attached_pic -movflags +faststart`)**, writing final output to:
-   `/Users/chenmouren/Movies/AI-generated-video/<Descriptive-Title>.mp4`
+   `~/Movies/AI-generated-video/<Descriptive-Title>.mp4`
 4. Verify the final `.mp4` with `ffprobe` (resolution, 30fps, audio stream, embedded cover stream, duration, chapters), verify Frame 0 is bright/non-black, and confirm no leftover render processes remain.
 
 ## Stage 3: Automated Bilibili Upload & GitHub Pages Publishing (After User Approves Video)
@@ -102,7 +102,7 @@ Only execute Stage 3 once the user has reviewed the local MP4 and asked to uploa
 2. Run the bundled uploader script using the user's isolated persistent profile `~/.copilot/bili-profile` (never touches personal browser cookies; runs silently in `headless=True` so the user can freely use their Mac, and automatically falls back to a visible Chrome window only if the Bilibili `SESSDATA` login expired and needs a QR scan):
    ```bash
    uv run --with playwright python3 ~/.copilot/skills/ai-explainer-video/scripts/bili_upload.py \
-     --video "/Users/chenmouren/Movies/AI-generated-video/<Video-Name>.mp4" \
+     --video "~/Movies/AI-generated-video/<Video-Name>.mp4" \
      --title "<中文标题>" \
      --desc "<中文简介>" \
      --tags "人工智能,大模型,..." \
